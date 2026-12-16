@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class BedAllotment extends Model
 {
@@ -15,15 +17,21 @@ class BedAllotment extends Model
         'status',
     ];
 
-    public function bed()
+    // Each allotment belongs to one bed.
+    public function bed(): BelongsTo
     {
-        // Each allotment belongs to one bed.
         return $this->belongsTo(Bed::class);
     }
 
-    public function patient()
+    // Each allotment belongs to one patient.
+    public function patient(): BelongsTo
     {
-        // Each allotment belongs to one patient.
         return $this->belongsTo(Patient::class);
+    }
+
+    // Each bed allotment has one billing record.
+    public function billing(): HasOne
+    {
+        return $this->hasOne(Billing::class);
     }
 }

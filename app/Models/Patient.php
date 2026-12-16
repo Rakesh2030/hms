@@ -35,4 +35,13 @@ class Patient extends Model
         // One patient can have many bills.
         return $this->hasMany(Billing::class);
     }
+    public function prescriptions()
+    {
+        return $this->hasMany(Prescription::class);
+    }
+
+    public function bedAllotments()
+    {
+        return $this->hasMany(BedAllotment::class);
+    }
 }

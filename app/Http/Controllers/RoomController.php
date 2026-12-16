@@ -14,7 +14,7 @@ class RoomController extends Controller
     public function index()
     {
         $rooms = Room::latest()->get();
-        return view('rooms.index', compact('rooms'));
+        return view('rooms.index');
     }
 
     public function create()

@@ -34,4 +34,8 @@ class Doctor extends Model
         // One doctor can write many prescriptions.
         return $this->hasMany(Prescription::class);
     }
+        public function schedules()
+    {
+        return $this->hasMany(DoctorSchedule::class);
+    }
 }

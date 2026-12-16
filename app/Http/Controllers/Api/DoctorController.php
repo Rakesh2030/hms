@@ -3,16 +3,19 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\StoreDoctorRequest;
+use App\Http\Requests\Api\UpdateDoctorRequest;
 use App\Models\Doctor;
 use App\Models\User;
-use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class DoctorController extends Controller
 {
-    public function index()
+    public function index(): JsonResponse
     {
-        // New API CRUD: send doctors as JSON for AJAX table.
         $doctors = Doctor::latest()->get();
 
         return response()->json([
@@ -21,31 +24,31 @@ class DoctorController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(StoreDoctorRequest $request): JsonResponse
     {
-        $request->validate([
-            'name' => 'required',
-            'email' => 'required|email|unique:doctors,email|unique:users,email',
-            'specialization' => 'required',
-        ]);
+        $data = $request->validated();
+        $plainPassword = $data['password'] ?? Str::password(12);
+        unset($data['password']);
 
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make('password'),
-        ]);
-        $user->assignRole('Doctor');
+        $doctor = DB::transaction(function () use ($data, $plainPassword) {
+            $user = User::create([
+                'name' => $data['name'],
+                'email' => $data['email'],
+                'password' => Hash::make($plainPassword),
+            ]);
+            $user->assignRole('Doctor');
 
-        $doctor = Doctor::create($request->all() + ['user_id' => $user->id]);
+            return Doctor::create($data + ['user_id' => $user->id]);
+        });
 
         return response()->json([
             'status' => true,
             'message' => 'Doctor added successfully.',
             'data' => $doctor,
-        ]);
+        ], 201);
     }
 
-    public function show(Doctor $doctor)
+    public function show(Doctor $doctor): JsonResponse
     {
         return response()->json([
             'status' => true,
@@ -53,37 +56,37 @@ class DoctorController extends Controller
         ]);
     }
 
-    public function update(Request $request, Doctor $doctor)
+    public function update(UpdateDoctorRequest $request, Doctor $doctor): JsonResponse
     {
-        $request->validate([
-            'name' => 'required',
-            'email' => 'required|email|unique:doctors,email,' . $doctor->id,
-            'specialization' => 'required',
-        ]);
+        $data = $request->validated();
 
-        $doctor->update($request->all());
+        DB::transaction(function () use ($doctor, $data) {
+            $doctor->update($data);
 
-        if ($doctor->user) {
-            $doctor->user->update([
-                'name' => $request->name,
-                'email' => $request->email,
-            ]);
-        }
+            if ($doctor->user) {
+                $doctor->user->update([
+                    'name' => $data['name'],
+                    'email' => $data['email'],
+                ]);
+            }
+        });
 
         return response()->json([
             'status' => true,
             'message' => 'Doctor updated successfully.',
-            'data' => $doctor,
+            'data' => $doctor->fresh(),
         ]);
     }
 
-    public function destroy(Doctor $doctor)
+    public function destroy(Doctor $doctor): JsonResponse
     {
-        if ($doctor->user) {
-            $doctor->user->delete();
-        }
+        DB::transaction(function () use ($doctor) {
+            if ($doctor->user) {
+                $doctor->user->delete();
+            }
 
-        $doctor->delete();
+            $doctor->delete();
+        });
 
         return response()->json([
             'status' => true,

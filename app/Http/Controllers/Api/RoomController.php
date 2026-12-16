@@ -3,14 +3,15 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\StoreRoomRequest;
+use App\Http\Requests\Api\UpdateRoomRequest;
 use App\Models\Room;
-use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 
 class RoomController extends Controller
 {
-    public function index()
+    public function index(): JsonResponse
     {
-        // New API CRUD: send rooms as JSON for AJAX table.
         $rooms = Room::latest()->get();
 
         return response()->json([
@@ -19,24 +20,20 @@ class RoomController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(StoreRoomRequest $request): JsonResponse
     {
-        $request->validate([
-            'room_number' => 'required|unique:rooms,room_number',
-            'room_type' => 'required',
-            'price_per_day' => 'required|numeric',
-        ]);
+        $data = $request->validated();
 
-        $room = Room::create($request->all());
+        $room = Room::create($data);
 
         return response()->json([
             'status' => true,
             'message' => 'Room added successfully.',
             'data' => $room,
-        ]);
+        ], 201);
     }
 
-    public function show(Room $room)
+    public function show(Room $room): JsonResponse
     {
         return response()->json([
             'status' => true,
@@ -44,24 +41,23 @@ class RoomController extends Controller
         ]);
     }
 
-    public function update(Request $request, Room $room)
-    {
-        $request->validate([
-            'room_number' => 'required|unique:rooms,room_number,' . $room->id,
-            'room_type' => 'required',
-            'price_per_day' => 'required|numeric',
-        ]);
+    public function update(
+        UpdateRoomRequest $request,
+        Room $room
+    ): JsonResponse {
 
-        $room->update($request->all());
+        $data = $request->validated();
+
+        $room->update($data);
 
         return response()->json([
             'status' => true,
             'message' => 'Room updated successfully.',
-            'data' => $room,
+            'data' => $room->fresh(),
         ]);
     }
 
-    public function destroy(Room $room)
+    public function destroy(Room $room): JsonResponse
     {
         $room->delete();
 

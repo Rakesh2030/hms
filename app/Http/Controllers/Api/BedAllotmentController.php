@@ -3,15 +3,19 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\StoreBedAllotmentRequest;
+use App\Http\Requests\Api\UpdateBedAllotmentRequest;
 use App\Models\Bed;
 use App\Models\BedAllotment;
-use Illuminate\Http\Request;
+use App\Services\BillingCalculationService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class BedAllotmentController extends Controller
 {
-    public function index()
+    public function index(): JsonResponse
     {
-        // New API CRUD: send bed allotments with bed, room and patient data as JSON.
         $bedAllotments = BedAllotment::with('bed.room', 'patient')->latest()->get();
 
         return response()->json([
@@ -20,36 +24,40 @@ class BedAllotmentController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(StoreBedAllotmentRequest $request): JsonResponse
     {
-        $request->validate([
-            'bed_id' => 'required',
-            'patient_id' => 'required',
-            'allotment_date' => 'required|date',
-        ]);
+        $data = $request->validated();
 
-        $bedAllotment = BedAllotment::create([
-            'bed_id' => $request->bed_id,
-            'patient_id' => $request->patient_id,
-            'allotment_date' => $request->allotment_date,
-            'discharge_date' => $request->discharge_date,
-            'status' => 'admitted',
-        ]);
+        $bedAllotment = DB::transaction(function () use ($data) {
+            $bed = Bed::whereKey($data['bed_id'])->lockForUpdate()->firstOrFail();
 
-        $bed = Bed::find($request->bed_id);
-        if ($bed) {
-            $bed->status = 'occupied';
-            $bed->save();
-        }
+            if ($bed->status !== 'available') {
+                throw ValidationException::withMessages([
+                    'bed_id' => ['Selected bed is currently occupied.'],
+                ]);
+            }
+
+            $bedAllotment = BedAllotment::create([
+                'bed_id' => $data['bed_id'],
+                'patient_id' => $data['patient_id'],
+                'allotment_date' => $data['allotment_date'],
+                'discharge_date' => $data['discharge_date'] ?? null,
+                'status' => 'admitted',
+            ]);
+
+            $bed->update(['status' => 'occupied']);
+
+            return $bedAllotment;
+        });
 
         return response()->json([
             'status' => true,
             'message' => 'Bed allotted successfully.',
             'data' => $bedAllotment,
-        ]);
+        ], 201);
     }
 
-    public function show(BedAllotment $bedAllotment)
+    public function show(BedAllotment $bedAllotment): JsonResponse
     {
         $bedAllotment->load('bed.room', 'patient');
 
@@ -59,51 +67,62 @@ class BedAllotmentController extends Controller
         ]);
     }
 
-    public function update(Request $request, BedAllotment $bedAllotment)
+    public function update(UpdateBedAllotmentRequest $request, BedAllotment $bedAllotment, BillingCalculationService $billingService): JsonResponse
     {
-        $request->validate([
-            'bed_id' => 'required',
-            'patient_id' => 'required',
-            'allotment_date' => 'required|date',
-            'status' => 'required',
-        ]);
+        $data = $request->validated();
 
-        if ($bedAllotment->bed_id != $request->bed_id) {
-            $oldBed = Bed::find($bedAllotment->bed_id);
-            if ($oldBed) {
-                $oldBed->status = 'available';
-                $oldBed->save();
-            }
+        if ($data['status'] === 'discharged' && empty($data['discharge_date'])) {
+            $data['discharge_date'] = now()->toDateString();
         }
 
-        $bedAllotment->update($request->all());
+        DB::transaction(function () use ($bedAllotment, $data, $billingService) {
+            $isChangingBed = (int) $bedAllotment->bed_id !== (int) $data['bed_id'];
 
-        $bed = Bed::find($request->bed_id);
-        if ($bed) {
-            if ($request->status == 'discharged') {
-                $bed->status = 'available';
+            if ($isChangingBed) {
+                $newBed = Bed::whereKey($data['bed_id'])->lockForUpdate()->firstOrFail();
+
+                if ($data['status'] !== 'discharged' && $newBed->status !== 'available') {
+                    throw ValidationException::withMessages([
+                        'bed_id' => ['Target bed is currently occupied.'],
+                    ]);
+                }
+
+                if ($oldBed = Bed::whereKey($bedAllotment->bed_id)->lockForUpdate()->first()) {
+                    $oldBed->update(['status' => 'available']);
+                }
             } else {
-                $bed->status = 'occupied';
+                $newBed = Bed::whereKey($data['bed_id'])->lockForUpdate()->first();
             }
-            $bed->save();
-        }
+
+            $bedAllotment->update($data);
+
+            if ($newBed) {
+                $newBed->update([
+                    'status' => $data['status'] === 'discharged' ? 'available' : 'occupied',
+                ]);
+            }
+
+            if ($data['status'] === 'discharged') {
+                $billingService->generateFromBedAllotment($bedAllotment->fresh());
+            }
+        });
 
         return response()->json([
             'status' => true,
             'message' => 'Bed allotment updated successfully.',
-            'data' => $bedAllotment,
+            'data' => $bedAllotment->fresh(),
         ]);
     }
 
-    public function destroy(BedAllotment $bedAllotment)
+    public function destroy(BedAllotment $bedAllotment): JsonResponse
     {
-        $bed = Bed::find($bedAllotment->bed_id);
-        if ($bed) {
-            $bed->status = 'available';
-            $bed->save();
-        }
+        DB::transaction(function () use ($bedAllotment) {
+            if ($bed = Bed::whereKey($bedAllotment->bed_id)->lockForUpdate()->first()) {
+                $bed->update(['status' => 'available']);
+            }
 
-        $bedAllotment->delete();
+            $bedAllotment->delete();
+        });
 
         return response()->json([
             'status' => true,

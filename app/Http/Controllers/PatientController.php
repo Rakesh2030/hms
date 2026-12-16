@@ -17,7 +17,8 @@ class PatientController extends Controller
     {
         // Get all patients from database and show them in table.
         $patients = Patient::latest()->get();
-        return view('patients.index', compact('patients'));
+        // return view('patients.index', compact('patients'));
+        return view('patients.index');
     }
 
     public function create()

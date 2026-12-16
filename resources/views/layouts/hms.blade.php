@@ -5,162 +5,145 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ $appSettings->site_name ?? 'Hospital Management System' }}</title>
+    <title>{{ $appSettings->site_name ?? 'HMS Medicare' }}</title>
     @if (!empty($appSettings->favicon))
         <link rel="icon" href="{{ asset($appSettings->favicon) }}">
     @endif
-    <link rel="stylesheet" href="{{ asset('css/custom.css') }}">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <style>
-        body {
-            background: #f5f5f5;
-            overflow-x: hidden;
-        }
-
-        .sidebar {
-            min-height: 100vh;
-            background: #213547;
-        }
-
-        .sidebar a {
-            color: #e9ecef;
-            display: block;
-            padding: 10px 15px;
-            text-decoration: none;
-        }
-
-        .sidebar a:hover {
-            background: #2f4b63;
-        }
-
-        .content {
-            padding: 20px;
-        }
-
-        .site-logo {
-            width: 34px;
-            height: 34px;
-            object-fit: contain;
-        }
-
-        .navbar-brand span {
-            white-space: normal;
-        }
-
-        .settings-preview {
-            max-width: 130px;
-            max-height: 80px;
-            object-fit: contain;
-        }
-
-        .sidebar-backdrop {
-            display: none;
-        }
-
-        .table th,
-        .table td {
-            vertical-align: middle;
-            white-space: nowrap;
-        }
-
-        @media (max-width: 767.98px) {
-            .sidebar {
-                position: fixed;
-                top: 0;
-                left: -260px;
-                width: 260px;
-                z-index: 1050;
-                transition: left 0.3s ease;
-                overflow-y: auto;
-            }
-
-            .sidebar.show {
-                left: 0;
-            }
-
-            .sidebar-backdrop.show {
-                display: block;
-                position: fixed;
-                inset: 0;
-                background: rgba(0, 0, 0, 0.45);
-                z-index: 1040;
-            }
-
-            .content {
-                padding: 12px;
-            }
-
-            .mobile-full-btn {
-                width: 100%;
-            }
-        }
-    </style>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{{ asset('css/custom.css') }}">
 </head>
 
 <body>
-    <div class="container-fluid">
-        <div class="row">
+    <div class="container-fluid p-0">
+        <div class="row g-0">
             <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
-            <div class="col-md-2 sidebar p-0" id="mobileSidebar">
-                <h5 class="text-white p-3 mb-0 d-flex align-items-center gap-2">
+            <div class="col-md-3 col-lg-2 sidebar" id="mobileSidebar">
+                <div class="sidebar-brand d-flex align-items-center gap-2">
                     @if (!empty($appSettings->logo))
                         <img src="{{ asset($appSettings->logo) }}" alt="Logo" class="site-logo">
+                    @else
+                        <span class="sidebar-brand-icon"><i class="bi bi-heart-pulse-fill"></i></span>
                     @endif
-                    <span>{{ $appSettings->site_name ?? 'HMS' }}</span>
-                </h5>
+                    <div class="lh-sm">
+                        <div class="text-white fw-bold" style="font-size: 0.95rem;">{{ $appSettings->site_name ?? 'HMS Medicare' }}</div>
+                        <small class="text-secondary" style="font-size: 0.72rem;">Clinical Suite</small>
+                    </div>
+                </div>
 
                 @role('Admin')
-                    <a href="{{ route('admin.dashboard') }}"><i class="bi bi-grid-fill"></i> Dashboard</a>
-                    <a href="{{ route('doctors.index') }}"><i class="bi bi-person-badge-fill"></i> Doctors</a>
-                    <a href="{{ route('patients.index') }}"><i class="bi bi-people-fill"></i> Patients</a>
-                    <a href="{{ route('appointments.index') }}"><i class="bi bi-calendar2-check-fill"></i> Appointments</a>
-                    <a href="{{ route('prescriptions.index') }}"><i class="bi bi-file-earmark-medical-fill"></i>
-                        Prescriptions</a>
-                    <a href="{{ route('rooms.index') }}"><i class="bi bi-door-open-fill"></i> Rooms</a>
-                    <a href="{{ route('beds.index') }}"><i class="bi bi-hospital-fill"></i> Beds</a>
-                    <a href="{{ route('bed-allotments.index') }}"><i class="bi bi-clipboard2-pulse-fill"></i> Bed
-                        Allotments</a>
-                    <a href="{{ route('billings.index') }}"><i class="bi bi-receipt-cutoff"></i> Billing</a>
-                    <a href="{{ route('settings.edit') }}"><i class="bi bi-gear-fill"></i> Settings</a>
+                    <div class="sidebar-section-label">Overview</div>
+                    <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
+                        <i class="bi bi-grid-1x2-fill"></i> Dashboard
+                    </a>
+
+                    <div class="sidebar-section-label">Clinical</div>
+                    <a href="{{ route('doctors.index') }}" class="{{ request()->routeIs('doctors.*') ? 'active' : '' }}">
+                        <i class="bi bi-person-badge-fill"></i> Doctors
+                    </a>
+                    <a href="{{ route('patients.index') }}" class="{{ request()->routeIs('patients.*') ? 'active' : '' }}">
+                        <i class="bi bi-people-fill"></i> Patients
+                    </a>
+                    <a href="{{ route('appointments.index') }}" class="{{ request()->routeIs('appointments.*') ? 'active' : '' }}">
+                        <i class="bi bi-calendar2-check-fill"></i> Appointments
+                    </a>
+                    <a href="{{ route('prescriptions.index') }}" class="{{ request()->routeIs('prescriptions.*') ? 'active' : '' }}">
+                        <i class="bi bi-file-earmark-medical-fill"></i> Prescriptions
+                    </a>
+
+                    <div class="sidebar-section-label">Operations</div>
+                    <a href="{{ route('rooms.index') }}" class="{{ request()->routeIs('rooms.*') ? 'active' : '' }}">
+                        <i class="bi bi-door-open-fill"></i> Rooms
+                    </a>
+                    <a href="{{ route('beds.index') }}" class="{{ request()->routeIs('beds.*') ? 'active' : '' }}">
+                        <i class="bi bi-hospital-fill"></i> Beds
+                    </a>
+                    <a href="{{ route('bed-allotments.index') }}" class="{{ request()->routeIs('bed-allotments.*') ? 'active' : '' }}">
+                        <i class="bi bi-clipboard2-pulse-fill"></i> Bed Allotments
+                    </a>
+                    <a href="{{ route('billings.index') }}" class="{{ request()->routeIs('billings.*') ? 'active' : '' }}">
+                        <i class="bi bi-receipt-cutoff"></i> Billing
+                    </a>
+
+                    <div class="sidebar-section-label">System</div>
+                    <a href="{{ route('settings.edit') }}" class="{{ request()->routeIs('settings.*') ? 'active' : '' }}">
+                        <i class="bi bi-gear-fill"></i> Settings
+                    </a>
+                    <a href="{{ url('/docs/api') }}" target="_blank">
+                        <i class="bi bi-code-square"></i> API Docs
+                    </a>
                 @endrole
 
                 @role('Doctor')
-                    <a href="{{ route('doctor.dashboard') }}">Dashboard</a>
-                    <a href="{{ route('appointments.index') }}">Appointments</a>
-                    <a href="{{ route('prescriptions.index') }}">Prescriptions</a>
+                    <div class="sidebar-section-label">Doctor Portal</div>
+                    <a href="{{ route('doctor.dashboard') }}" class="{{ request()->routeIs('doctor.dashboard') ? 'active' : '' }}">
+                        <i class="bi bi-grid-1x2-fill"></i> Dashboard
+                    </a>
+                    <a href="{{ route('appointments.index') }}" class="{{ request()->routeIs('appointments.*') ? 'active' : '' }}">
+                        <i class="bi bi-calendar2-check-fill"></i> Appointments
+                    </a>
+                    <a href="{{ route('prescriptions.index') }}" class="{{ request()->routeIs('prescriptions.*') ? 'active' : '' }}">
+                        <i class="bi bi-file-earmark-medical-fill"></i> Prescriptions
+                    </a>
                 @endrole
 
                 @role('Patient')
-                    <a href="{{ route('patient.dashboard') }}">Dashboard</a>
+                    <div class="sidebar-section-label">Patient Portal</div>
+                    <a href="{{ route('patient.dashboard') }}" class="{{ request()->routeIs('patient.dashboard') ? 'active' : '' }}">
+                        <i class="bi bi-heart-pulse-fill"></i> Dashboard
+                    </a>
                 @endrole
+
+                <div class="sidebar-section-label">Account</div>
+                <a href="{{ route('profile.edit') }}" class="{{ request()->routeIs('profile.*') ? 'active' : '' }}">
+                    <i class="bi bi-person-circle"></i> Profile
+                </a>
             </div>
 
-            <div class="col-md-10 content">
-                <nav class="navbar navbar-expand-lg bg-white border mb-3">
-                    <div class="container-fluid">
+            <div class="col-md-9 col-lg-10 content">
+                <nav class="navbar navbar-expand-lg hms-navbar">
+                    <div class="container-fluid px-1">
                         <button class="btn btn-outline-secondary d-md-none me-2" type="button"
-                            id="sidebarToggle">&#9776;</button>
+                            id="sidebarToggle"><i class="bi bi-list fs-5"></i></button>
 
-                        <span class="navbar-brand d-flex align-items-center gap-2">
+                        <span class="navbar-brand d-flex align-items-center gap-2 mb-0">
                             @if (!empty($appSettings->logo))
-                                <img src="{{ asset($appSettings->logo) }}" alt="Logo" class="site-logo">
+                                <img src="{{ asset($appSettings->logo) }}" alt="Logo" class="site-logo d-md-none">
                             @endif
                             <span>{{ $appSettings->site_name ?? 'Hospital Management System' }}</span>
                         </span>
 
+                        @php
+                            $currentUser = auth()->user();
+                            $roleName = $currentUser?->getRoleNames()->first() ?? 'User';
+                            $initials = strtoupper(substr($currentUser?->name ?? 'U', 0, 2));
+                        @endphp
+
                         <div class="ms-auto d-flex align-items-center gap-2">
-                            <span class="d-none d-sm-inline">{{ auth()->user()->name }}</span>
+                            <div class="user-pill d-none d-sm-inline-flex">
+                                <span class="user-avatar">{{ $initials }}</span>
+                                <div class="lh-1 pe-1">
+                                    <div class="fw-semibold" style="font-size: 0.82rem;">{{ $currentUser->name }}</div>
+                                    <small class="text-muted" style="font-size: 0.7rem;">{{ $roleName }}</small>
+                                </div>
+                            </div>
                             <form action="{{ route('logout') }}" method="POST" class="d-inline">
                                 @csrf
-                                <button class="btn btn-sm btn-outline-danger">Logout</button>
+                                <button class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1">
+                                    <i class="bi bi-box-arrow-right"></i>
+                                    <span class="d-none d-sm-inline">Logout</span>
+                                </button>
                             </form>
                         </div>
                     </div>
                 </nav>
 
                 @if (session('success'))
-                    <div class="alert alert-success">{{ session('success') }}</div>
+                    <div class="alert alert-success d-flex align-items-center gap-2">
+                        <i class="bi bi-check-circle-fill"></i>
+                        <span>{{ session('success') }}</span>
+                    </div>
                 @endif
 
                 @if ($errors->any())
@@ -173,7 +156,7 @@
 
                 @yield('content')
 
-                <footer class="text-center text-muted small py-3 mt-4">
+                <footer class="hms-footer">
                     {{ $appSettings->footer_text ?? 'Hospital Management System' }}
                 </footer>
             </div>
@@ -264,9 +247,12 @@
             Swal.fire('Error', message, 'error');
         }
 
-        // Small helper used by AJAX tables.
+        // Small helper used by AJAX tables (escapes HTML to prevent DOM XSS).
         function textValue(value) {
-            return value ? value : '';
+            if (value === null || value === undefined) {
+                return '';
+            }
+            return $('<div>').text(String(value)).html();
         }
     </script>
     @stack('scripts')

@@ -16,7 +16,7 @@ class PrescriptionController extends Controller
     public function index()
     {
         $prescriptions = Prescription::with('doctor', 'patient')->latest()->get();
-        return view('prescriptions.index', compact('prescriptions'));
+        return view('prescriptions.index');
     }
 
     public function create()

@@ -3,14 +3,15 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\StoreBillingRequest;
+use App\Http\Requests\Api\UpdateBillingRequest;
 use App\Models\Billing;
-use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 
 class BillingController extends Controller
 {
-    public function index()
+    public function index(): JsonResponse
     {
-        // New API CRUD: send bills with patient data as JSON.
         $billings = Billing::with('patient')->latest()->get();
 
         return response()->json([
@@ -19,25 +20,20 @@ class BillingController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(StoreBillingRequest $request): JsonResponse
     {
-        $request->validate([
-            'patient_id' => 'required',
-            'amount' => 'required|numeric',
-            'payment_status' => 'required',
-            'billing_date' => 'required|date',
-        ]);
+        $data = $request->validated();
 
-        $billing = Billing::create($request->all());
+        $billing = Billing::create($data);
 
         return response()->json([
             'status' => true,
             'message' => 'Bill added successfully.',
             'data' => $billing,
-        ]);
+        ], 201);
     }
 
-    public function show(Billing $billing)
+    public function show(Billing $billing): JsonResponse
     {
         $billing->load('patient');
 
@@ -47,25 +43,23 @@ class BillingController extends Controller
         ]);
     }
 
-    public function update(Request $request, Billing $billing)
-    {
-        $request->validate([
-            'patient_id' => 'required',
-            'amount' => 'required|numeric',
-            'payment_status' => 'required',
-            'billing_date' => 'required|date',
-        ]);
+    public function update(
+        UpdateBillingRequest $request,
+        Billing $billing
+    ): JsonResponse {
 
-        $billing->update($request->all());
+        $data = $request->validated();
+
+        $billing->update($data);
 
         return response()->json([
             'status' => true,
             'message' => 'Bill updated successfully.',
-            'data' => $billing,
+            'data' => $billing->fresh(),
         ]);
     }
 
-    public function destroy(Billing $billing)
+    public function destroy(Billing $billing): JsonResponse
     {
         $billing->delete();
 

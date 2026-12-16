@@ -15,7 +15,7 @@ class BillingController extends Controller
     public function index()
     {
         $billings = Billing::with('patient')->latest()->get();
-        return view('billings.index', compact('billings'));
+        return view('billings.index');
     }
 
     public function create()

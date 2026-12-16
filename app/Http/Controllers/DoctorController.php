@@ -9,14 +9,12 @@ use Illuminate\Support\Facades\Hash;
 
 class DoctorController extends Controller
 {
-    // This web controller now mainly opens Blade pages.
-    // Old normal CRUD store/update/delete code is kept below for interview explanation.
-    // New API CRUD code is inside app/Http/Controllers/Api/DoctorController.php.
+    // Web controller mainly opens Blade pages.
+    // Data is fetched through API using AJAX.
 
     public function index()
     {
-        $doctors = Doctor::latest()->get();
-        return view('doctors.index', compact('doctors'));
+        return view('doctors.index');
     }
 
     public function create()
@@ -26,7 +24,7 @@ class DoctorController extends Controller
 
     public function store(Request $request)
     {
-        // Old normal CRUD code: form submitted directly to this controller.
+        // Old normal CRUD code.
         $request->validate([
             'name' => 'required',
             'email' => 'required|email|unique:doctors,email|unique:users,email',
@@ -38,11 +36,13 @@ class DoctorController extends Controller
             'email' => $request->email,
             'password' => Hash::make('password'),
         ]);
+
         $user->assignRole('Doctor');
 
         Doctor::create($request->all() + ['user_id' => $user->id]);
 
-        return redirect()->route('doctors.index')->with('success', 'Doctor added successfully.');
+        return redirect()->route('doctors.index')
+            ->with('success', 'Doctor added successfully.');
     }
 
     public function show(Doctor $doctor)
@@ -57,7 +57,7 @@ class DoctorController extends Controller
 
     public function update(Request $request, Doctor $doctor)
     {
-        // Old normal CRUD code: update happened directly from the Blade form.
+        // Old normal CRUD code.
         $request->validate([
             'name' => 'required',
             'email' => 'required|email|unique:doctors,email,' . $doctor->id,
@@ -73,17 +73,20 @@ class DoctorController extends Controller
             ]);
         }
 
-        return redirect()->route('doctors.index')->with('success', 'Doctor updated successfully.');
+        return redirect()->route('doctors.index')
+            ->with('success', 'Doctor updated successfully.');
     }
 
     public function destroy(Doctor $doctor)
     {
-        // Old normal CRUD code: delete happened directly from a web form.
+        // Old normal CRUD code.
         if ($doctor->user) {
             $doctor->user->delete();
         }
 
         $doctor->delete();
-        return redirect()->route('doctors.index')->with('success', 'Doctor deleted successfully.');
+
+        return redirect()->route('doctors.index')
+            ->with('success', 'Doctor deleted successfully.');
     }
 }

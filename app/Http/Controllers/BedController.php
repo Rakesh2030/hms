@@ -15,7 +15,7 @@ class BedController extends Controller
     public function index()
     {
         $beds = Bed::with('room')->latest()->get();
-        return view('beds.index', compact('beds'));
+        return view('beds.index');
     }
 
     public function create()

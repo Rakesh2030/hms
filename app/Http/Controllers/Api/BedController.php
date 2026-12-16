@@ -3,14 +3,15 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\StoreBedRequest;
+use App\Http\Requests\Api\UpdateBedRequest;
 use App\Models\Bed;
-use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 
 class BedController extends Controller
 {
-    public function index()
+    public function index(): JsonResponse
     {
-        // New API CRUD: send beds with room data as JSON for AJAX table.
         $beds = Bed::with('room')->latest()->get();
 
         return response()->json([
@@ -19,24 +20,20 @@ class BedController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(StoreBedRequest $request): JsonResponse
     {
-        $request->validate([
-            'room_id' => 'required',
-            'bed_number' => 'required',
-            'status' => 'required',
-        ]);
+        $data = $request->validated();
 
-        $bed = Bed::create($request->all());
+        $bed = Bed::create($data);
 
         return response()->json([
             'status' => true,
             'message' => 'Bed added successfully.',
             'data' => $bed,
-        ]);
+        ], 201);
     }
 
-    public function show(Bed $bed)
+    public function show(Bed $bed): JsonResponse
     {
         $bed->load('room');
 
@@ -46,24 +43,23 @@ class BedController extends Controller
         ]);
     }
 
-    public function update(Request $request, Bed $bed)
-    {
-        $request->validate([
-            'room_id' => 'required',
-            'bed_number' => 'required',
-            'status' => 'required',
-        ]);
+    public function update(
+        UpdateBedRequest $request,
+        Bed $bed
+    ): JsonResponse {
 
-        $bed->update($request->all());
+        $data = $request->validated();
+
+        $bed->update($data);
 
         return response()->json([
             'status' => true,
             'message' => 'Bed updated successfully.',
-            'data' => $bed,
+            'data' => $bed->fresh(),
         ]);
     }
 
-    public function destroy(Bed $bed)
+    public function destroy(Bed $bed): JsonResponse
     {
         $bed->delete();
 

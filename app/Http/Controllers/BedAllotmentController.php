@@ -16,7 +16,7 @@ class BedAllotmentController extends Controller
     public function index()
     {
         $bedAllotments = BedAllotment::with('bed.room', 'patient')->latest()->get();
-        return view('bed-allotments.index', compact('bedAllotments'));
+        return view('bed-allotments.index');
     }
 
     public function create()

@@ -2,7 +2,7 @@
 @section('content')
 <div class="d-flex flex-column flex-sm-row justify-content-between gap-2 mb-3"><h3>Prescriptions</h3><a href="{{ route('prescriptions.create') }}" class="btn btn-primary mobile-full-btn">Add Prescription</a></div>
 <div class="card"><div class="card-body"><div class="table-responsive"><table class="table table-bordered">
-<thead><tr><th>Doctor</th><th>Patient</th><th>Date</th><th width="220">Action</th></tr></thead>
+<thead><tr><th>Doctor</th><th>Patient</th><th>Date</th><th width="280">Action</th></tr></thead>
 <tbody id="prescriptionsTable"><tr><td colspan="4" class="text-center">Loading...</td></tr></tbody>
 </table></div></div></div>
 
@@ -30,6 +30,7 @@
                 rows += '<td>' + textValue(prescription.prescription_date) + '</td>';
                 rows += '<td>';
                 rows += '<a href="/prescriptions/' + prescription.id + '" class="btn btn-sm btn-info">View</a> ';
+                rows += '<a href="/api/v1/prescriptions/' + prescription.id + '/pdf" target="_blank" class="btn btn-sm btn-secondary">PDF</a> ';
                 rows += '<a href="/prescriptions/' + prescription.id + '/edit" class="btn btn-sm btn-warning">Edit</a> ';
                 rows += '<button class="btn btn-sm btn-danger" onclick="deletePrescription(' + prescription.id + ')">Delete</button>';
                 rows += '</td></tr>';

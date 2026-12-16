@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\MaintenanceController;
 use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\BedAllotmentController;
 use App\Http\Controllers\BedController;
@@ -15,7 +16,6 @@ use App\Models\Bed;
 use App\Models\Billing;
 use App\Models\Doctor;
 use App\Models\Patient;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -52,7 +52,7 @@ Route::middleware(['auth'])->group(function () {
         $appointments = collect();
 
         if ($doctor) {
-            $appointments = Appointment::where('doctor_id', $doctor->id)->latest()->get();
+            $appointments = Appointment::with('patient')->where('doctor_id', $doctor->id)->latest()->get();
         }
 
         return view('dashboards.doctor', compact('doctor', 'appointments'));
@@ -62,13 +62,14 @@ Route::middleware(['auth'])->group(function () {
         $patient = Patient::where('user_id', auth()->id())->first();
         $appointments = collect();
         $billings = collect();
+        $doctors = Doctor::orderBy('name')->get(['id', 'name', 'specialization']);
 
         if ($patient) {
-            $appointments = Appointment::where('patient_id', $patient->id)->latest()->get();
+            $appointments = Appointment::with('doctor')->where('patient_id', $patient->id)->latest()->get();
             $billings = Billing::where('patient_id', $patient->id)->latest()->get();
         }
 
-        return view('dashboards.patient', compact('patient', 'appointments', 'billings'));
+        return view('dashboards.patient', compact('patient', 'appointments', 'billings', 'doctors'));
     })->middleware('role:Patient')->name('patient.dashboard');
 
     Route::middleware('role:Admin')->group(function () {
@@ -90,6 +91,9 @@ Route::middleware(['auth'])->group(function () {
         Route::get('settings', [SettingController::class, 'edit'])->name('settings.edit');
         // Old normal settings update route.
         // Route::put('settings', [SettingController::class, 'update'])->name('settings.update');
+        Route::post('admin/maintenance/clear-cache', [MaintenanceController::class, 'clearCache'])
+            ->middleware('throttle:5,1')
+            ->name('admin.maintenance.clear-cache');
     });
 
     Route::middleware('role:Admin|Doctor')->group(function () {
@@ -108,27 +112,10 @@ Route::middleware(['auth'])->group(function () {
 });
 
 Route::get('/refresh-captcha', function () {
-
     return response()->json([
-        'captcha' => captcha_img()
+        'captcha' => captcha_img('default', ['alt' => 'Captcha']),
     ]);
-});
-
-Route::get('/fix', function () {
-    Artisan::call('optimize:clear');
-    Artisan::call('storage:link');
-
-    return 'fixed';
-});
-
-Route::get('/seed', function () {
-
-    Artisan::call('db:seed', [
-        '--force' => true
-    ]);
-
-    return 'Database seeded successfully';
-});
+})->middleware('throttle:30,1');
 
 
 require __DIR__ . '/auth.php';

@@ -16,7 +16,7 @@ class AppointmentController extends Controller
     public function index()
     {
         $appointments = Appointment::with('doctor', 'patient')->latest()->get();
-        return view('appointments.index', compact('appointments'));
+        return view('appointments.index');
     }
 
     public function create()

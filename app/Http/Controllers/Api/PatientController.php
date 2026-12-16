@@ -3,16 +3,19 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\StorePatientRequest;
+use App\Http\Requests\Api\UpdatePatientRequest;
 use App\Models\Patient;
 use App\Models\User;
-use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class PatientController extends Controller
 {
-    public function index()
+    public function index(): JsonResponse
     {
-        // New API CRUD: send patients as JSON for AJAX table.
         $patients = Patient::latest()->get();
 
         return response()->json([
@@ -21,30 +24,41 @@ class PatientController extends Controller
         ]);
     }
 
-    public function store(Request $request)
+    public function store(StorePatientRequest $request): JsonResponse
     {
-        $request->validate([
-            'name' => 'required',
-            'email' => 'required|email|unique:patients,email|unique:users,email',
-        ]);
+        $data = $request->validated();
 
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make('password'),
-        ]);
-        $user->assignRole('Patient');
+        // Generate random password if not provided.
+        $plainPassword = $data['password'] ?? Str::password(12);
 
-        $patient = Patient::create($request->all() + ['user_id' => $user->id]);
+        unset($data['password']);
+
+        $patient = DB::transaction(function () use ($data, $plainPassword) {
+
+            // Create user account.
+            $user = User::create([
+                'name' => $data['name'],
+                'email' => $data['email'],
+                'password' => Hash::make($plainPassword),
+            ]);
+
+            // Assign Patient role.
+            $user->assignRole('Patient');
+
+            // Create patient record.
+            return Patient::create(
+                $data + ['user_id' => $user->id]
+            );
+        });
 
         return response()->json([
             'status' => true,
             'message' => 'Patient added successfully.',
             'data' => $patient,
-        ]);
+        ], 201);
     }
 
-    public function show(Patient $patient)
+    public function show(Patient $patient): JsonResponse
     {
         return response()->json([
             'status' => true,
@@ -52,36 +66,44 @@ class PatientController extends Controller
         ]);
     }
 
-    public function update(Request $request, Patient $patient)
-    {
-        $request->validate([
-            'name' => 'required',
-            'email' => 'required|email|unique:patients,email,' . $patient->id,
-        ]);
+    public function update(
+        UpdatePatientRequest $request,
+        Patient $patient
+    ): JsonResponse {
+        $data = $request->validated();
 
-        $patient->update($request->all());
+        DB::transaction(function () use ($patient, $data) {
 
-        if ($patient->user) {
-            $patient->user->update([
-                'name' => $request->name,
-                'email' => $request->email,
-            ]);
-        }
+            $patient->update($data);
+
+            // Update associated user account.
+            if ($patient->user) {
+                $patient->user->update([
+                    'name' => $data['name'],
+                    'email' => $data['email'],
+                ]);
+            }
+        });
 
         return response()->json([
             'status' => true,
             'message' => 'Patient updated successfully.',
-            'data' => $patient,
+            'data' => $patient->fresh(),
         ]);
     }
 
-    public function destroy(Patient $patient)
+    public function destroy(Patient $patient): JsonResponse
     {
-        if ($patient->user) {
-            $patient->user->delete();
-        }
+        DB::transaction(function () use ($patient) {
 
-        $patient->delete();
+            // Delete associated user account.
+            if ($patient->user) {
+                $patient->user->delete();
+            }
+
+            // Delete patient record.
+            $patient->delete();
+        });
 
         return response()->json([
             'status' => true,
