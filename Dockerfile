@@ -1,5 +1,7 @@
 FROM php:8.2-cli
 
+RUN echo "output_buffering = 4096" > /usr/local/etc/php/conf.d/99-output-buffering.ini
+
 RUN apt-get update && apt-get install -y \
     git \
     unzip \
